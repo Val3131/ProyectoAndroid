@@ -1,10 +1,11 @@
 package com.example.conservacionambiental.ui.components
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,7 +14,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
-/** Lista desplegable sencilla: muestra la opción elegida y devuelve su posición al elegir. */
+/**
+ * Lista desplegable con el mismo estilo que usan las pantallas de Áreas y Monitoreos.
+ * Muestra la opción elegida y devuelve su posición al elegir.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SelectorDesplegable(
     etiqueta: String,
@@ -24,14 +29,25 @@ fun SelectorDesplegable(
 ) {
     var expandido by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier) {
-        OutlinedButton(
-            onClick = { expandido = true },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(seleccion ?: etiqueta)
-        }
-        DropdownMenu(
+    ExposedDropdownMenuBox(
+        expanded = expandido,
+        onExpandedChange = { expandido = it },
+        modifier = modifier
+    ) {
+        OutlinedTextField(
+            value = seleccion ?: "",
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(etiqueta) },
+            trailingIcon = {
+                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandido)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor()
+        )
+
+        ExposedDropdownMenu(
             expanded = expandido,
             onDismissRequest = { expandido = false }
         ) {

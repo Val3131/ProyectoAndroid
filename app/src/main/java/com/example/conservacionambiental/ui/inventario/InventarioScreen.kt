@@ -11,7 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -22,7 +22,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -34,6 +37,7 @@ import com.example.conservacionambiental.data.model.Area
 import com.example.conservacionambiental.data.model.Especie
 import com.example.conservacionambiental.data.model.RegistroDetalle
 import com.example.conservacionambiental.data.repository.InventarioRepository
+import com.example.conservacionambiental.ui.components.Etiqueta
 import com.example.conservacionambiental.ui.components.SelectorDesplegable
 import java.time.LocalDate
 
@@ -105,6 +109,11 @@ fun InventarioScreen() {
 
         } else {
 
+            Text(
+                text = if (registroEnEdicion == null) "Registrar inventario" else "Editar inventario",
+                style = MaterialTheme.typography.titleLarge
+            )
+
             if (areas.isEmpty() || especies.isEmpty()) {
                 Text(
                     "Para registrar un inventario primero debe haber al menos un área y una especie.",
@@ -112,17 +121,15 @@ fun InventarioScreen() {
                 )
             }
 
-            Text("Área", style = MaterialTheme.typography.titleSmall)
             SelectorDesplegable(
-                etiqueta = "Seleccionar área",
+                etiqueta = "Área protegida",
                 opciones = areas.map { it.nombre },
                 seleccion = areaSeleccionada?.nombre,
                 onSeleccion = { areaSeleccionada = areas[it] }
             )
 
-            Text("Especie", style = MaterialTheme.typography.titleSmall)
             SelectorDesplegable(
-                etiqueta = "Seleccionar especie",
+                etiqueta = "Especie",
                 opciones = especies.map { it.nombreComun },
                 seleccion = especieSeleccionada?.nombreComun,
                 onSeleccion = { especieSeleccionada = especies[it] }
@@ -177,41 +184,62 @@ fun InventarioScreen() {
             }
         }
 
-        if (registros.isEmpty()) {
-            Text("No hay registros en el inventario.")
+        if (!mostrarFormulario && registros.isEmpty()) {
+            Text("No hay registros en el inventario")
         }
 
-        registros.forEach { registro ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = registro.especieNombre,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text("Área: ${registro.areaNombre}")
-                    Text("Cantidad estimada: ${registro.cantidadEstimada}")
-                    Text("Fecha: ${registro.fechaRegistro}")
-
-                    Row {
-                        TextButton(
-                            onClick = {
-                                viewModel.limpiarMensaje()
-                                registroEnEdicion = registro
-                                areaSeleccionada = areas.firstOrNull { it.id == registro.areaId }
-                                especieSeleccionada = especies.firstOrNull { it.id == registro.especieId }
-                                cantidad = registro.cantidadEstimada.toString()
-                                fecha = registro.fechaRegistro
-                                mostrarFormulario = true
-                            }
+        if (!mostrarFormulario) {
+            registros.forEach { registro ->
+                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Editar")
+                            Text(
+                                text = registro.especieNombre,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Etiqueta(
+                                texto = "${registro.cantidadEstimada} ejemplares",
+                                colorFondo = MaterialTheme.colorScheme.primaryContainer,
+                                colorTexto = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
                         }
 
-                        TextButton(onClick = { registroParaEliminar = registro }) {
-                            Text("Eliminar")
+                        Text("Área protegida: ${registro.areaNombre}")
+                        Text("Fecha: ${registro.fechaRegistro}")
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    viewModel.limpiarMensaje()
+                                    registroEnEdicion = registro
+                                    areaSeleccionada = areas.firstOrNull { it.id == registro.areaId }
+                                    especieSeleccionada = especies.firstOrNull { it.id == registro.especieId }
+                                    cantidad = registro.cantidadEstimada.toString()
+                                    fecha = registro.fechaRegistro
+                                    mostrarFormulario = true
+                                }
+                            ) {
+                                Text("Editar")
+                            }
+
+                            TextButton(onClick = { registroParaEliminar = registro }) {
+                                Text(
+                                    text = "Eliminar",
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
                         }
                     }
                 }
@@ -233,7 +261,10 @@ fun InventarioScreen() {
                         registroParaEliminar = null
                     }
                 ) {
-                    Text("Eliminar")
+                    Text(
+                        text = "Eliminar",
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {

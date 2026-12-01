@@ -11,7 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -24,14 +24,18 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.conservacionambiental.data.DatabaseProvider
 import com.example.conservacionambiental.data.model.Especie
 import com.example.conservacionambiental.data.repository.EspecieRepository
+import com.example.conservacionambiental.ui.components.Etiqueta
 import com.example.conservacionambiental.ui.components.SelectorDesplegable
 
 private val TIPOS = listOf("Flora", "Fauna")
@@ -44,6 +48,9 @@ private val ESTADOS_CONSERVACION = listOf(
     "En peligro crítico",
     "Extinta en estado silvestre"
 )
+
+private fun esEstadoDeRiesgo(estado: String): Boolean =
+    estado in listOf("Vulnerable", "En peligro", "En peligro crítico", "Extinta en estado silvestre")
 
 @Composable
 fun EspeciesScreen() {
@@ -108,6 +115,11 @@ fun EspeciesScreen() {
 
         } else {
 
+            Text(
+                text = if (especieEnEdicion == null) "Registrar especie" else "Editar especie",
+                style = MaterialTheme.typography.titleLarge
+            )
+
             OutlinedTextField(
                 value = nombreCientifico,
                 onValueChange = { nombreCientifico = it },
@@ -135,9 +147,8 @@ fun EspeciesScreen() {
                 }
             }
 
-            Text("Estado de conservación", style = MaterialTheme.typography.titleSmall)
             SelectorDesplegable(
-                etiqueta = "Seleccionar estado",
+                etiqueta = "Estado de conservación",
                 opciones = ESTADOS_CONSERVACION,
                 seleccion = estadoConservacion,
                 onSeleccion = { estadoConservacion = ESTADOS_CONSERVACION[it] }
@@ -184,45 +195,93 @@ fun EspeciesScreen() {
             }
         }
 
-        if (especies.isEmpty()) {
-            Text("No hay especies registradas.")
+        if (!mostrarFormulario && especies.isEmpty()) {
+            Text("No hay especies registradas")
         }
 
-        especies.forEach { especie ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = especie.nombreComun,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text("Nombre científico: ${especie.nombreCientifico}")
-                    Text("Tipo: ${especie.tipo}")
-                    Text("Estado de conservación: ${especie.estadoConservacion}")
-                    if (especie.descripcion.isNotEmpty()) {
-                        Text("Descripción: ${especie.descripcion}")
-                    }
-
-                    Row {
-                        TextButton(
-                            onClick = {
-                                viewModel.limpiarMensaje()
-                                especieEnEdicion = especie
-                                nombreCientifico = especie.nombreCientifico
-                                nombreComun = especie.nombreComun
-                                tipo = especie.tipo
-                                estadoConservacion = especie.estadoConservacion
-                                descripcion = especie.descripcion
-                                mostrarFormulario = true
-                            }
+        if (!mostrarFormulario) {
+            especies.forEach { especie ->
+                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Editar")
+                            Text(
+                                text = especie.nombreComun,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            if (especie.tipo == "Flora") {
+                                Etiqueta(
+                                    texto = especie.tipo,
+                                    colorFondo = MaterialTheme.colorScheme.primaryContainer,
+                                    colorTexto = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            } else {
+                                Etiqueta(
+                                    texto = especie.tipo,
+                                    colorFondo = MaterialTheme.colorScheme.tertiaryContainer,
+                                    colorTexto = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                            }
                         }
 
-                        TextButton(onClick = { especieParaEliminar = especie }) {
-                            Text("Eliminar")
+                        Text(
+                            text = especie.nombreCientifico,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontStyle = FontStyle.Italic,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        if (esEstadoDeRiesgo(especie.estadoConservacion)) {
+                            Etiqueta(
+                                texto = especie.estadoConservacion,
+                                colorFondo = MaterialTheme.colorScheme.errorContainer,
+                                colorTexto = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        } else {
+                            Etiqueta(
+                                texto = especie.estadoConservacion,
+                                colorFondo = MaterialTheme.colorScheme.secondaryContainer,
+                                colorTexto = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+
+                        if (especie.descripcion.isNotEmpty()) {
+                            Text(especie.descripcion)
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    viewModel.limpiarMensaje()
+                                    especieEnEdicion = especie
+                                    nombreCientifico = especie.nombreCientifico
+                                    nombreComun = especie.nombreComun
+                                    tipo = especie.tipo
+                                    estadoConservacion = especie.estadoConservacion
+                                    descripcion = especie.descripcion
+                                    mostrarFormulario = true
+                                }
+                            ) {
+                                Text("Editar")
+                            }
+
+                            TextButton(onClick = { especieParaEliminar = especie }) {
+                                Text(
+                                    text = "Eliminar",
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
                         }
                     }
                 }
@@ -242,7 +301,10 @@ fun EspeciesScreen() {
                         especieParaEliminar = null
                     }
                 ) {
-                    Text("Eliminar")
+                    Text(
+                        text = "Eliminar",
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {
