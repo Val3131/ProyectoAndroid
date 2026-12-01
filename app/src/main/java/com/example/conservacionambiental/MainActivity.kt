@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.example.conservacionambiental.ui.amenazas.AmenazasScreen
 import com.example.conservacionambiental.ui.areas.AreasScreen
+import com.example.conservacionambiental.ui.especies.EspeciesScreen
+import com.example.conservacionambiental.ui.inventario.InventarioScreen
 import com.example.conservacionambiental.ui.monitoreos.MonitoreosScreen
 import com.example.conservacionambiental.ui.theme.ConservacionAmbientalTheme
 
@@ -92,6 +94,32 @@ fun PantallaPrincipal() {
                         Text("Amenazas")
                     }
                 )
+
+                NavigationBarItem(
+                    selected = pantallaActual == "especies",
+                    onClick = {
+                        pantallaActual = "especies"
+                    },
+                    icon = {
+                        Text("E")
+                    },
+                    label = {
+                        Text("Especies")
+                    }
+                )
+
+                NavigationBarItem(
+                    selected = pantallaActual == "inventario",
+                    onClick = {
+                        pantallaActual = "inventario"
+                    },
+                    icon = {
+                        Text("I")
+                    },
+                    label = {
+                        Text("Inventario")
+                    }
+                )
             }
         }
     ) { innerPadding ->
@@ -109,7 +137,11 @@ fun PantallaPrincipal() {
                 "monitoreos" -> MonitoreosScreen()
 
                 "amenazas" -> AmenazasScreen()
+
+                "especies" -> EspeciesScreen()
+
+                "inventario" -> InventarioScreen()
             }
         }
     }
-}
+}

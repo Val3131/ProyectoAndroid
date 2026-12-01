@@ -8,17 +8,23 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.conservacionambiental.data.dao.AreaDao
 import com.example.conservacionambiental.data.dao.MonitoreoDao
 import com.example.conservacionambiental.data.dao.AmenazaDao
+import com.example.conservacionambiental.data.dao.EspecieDao
+import com.example.conservacionambiental.data.dao.RegistroEspecieDao
 import com.example.conservacionambiental.data.model.Area
 import com.example.conservacionambiental.data.model.Monitoreo
 import com.example.conservacionambiental.data.model.Amenaza
+import com.example.conservacionambiental.data.model.Especie
+import com.example.conservacionambiental.data.model.RegistroEspecie
 
 @Database(
     entities = [
         Area::class,
         Monitoreo::class,
-        Amenaza::class
+        Amenaza::class,
+        Especie::class,
+        RegistroEspecie::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -28,6 +34,10 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun monitoreoDao(): MonitoreoDao
 
     abstract fun amenazaDao(): AmenazaDao
+
+    abstract fun especieDao(): EspecieDao
+
+    abstract fun registroEspecieDao(): RegistroEspecieDao
 
     companion object {
 
@@ -80,6 +90,52 @@ abstract class AppDatabase : RoomDatabase() {
 
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS index_amenazas_idArea ON amenazas(idArea)"
+                )
+            }
+        }
+
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS especies (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        nombreCientifico TEXT NOT NULL,
+                        nombreComun TEXT NOT NULL,
+                        tipo TEXT NOT NULL,
+                        estadoConservacion TEXT NOT NULL,
+                        descripcion TEXT NOT NULL
+                    )
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS registros_especie (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        areaId INTEGER NOT NULL,
+                        especieId INTEGER NOT NULL,
+                        cantidadEstimada INTEGER NOT NULL,
+                        fechaRegistro TEXT NOT NULL,
+                        FOREIGN KEY(areaId)
+                            REFERENCES areas(id)
+                            ON UPDATE NO ACTION
+                            ON DELETE RESTRICT,
+                        FOREIGN KEY(especieId)
+                            REFERENCES especies(id)
+                            ON UPDATE NO ACTION
+                            ON DELETE RESTRICT
+                    )
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_registros_especie_areaId ON registros_especie(areaId)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_registros_especie_especieId ON registros_especie(especieId)"
                 )
             }
         }
