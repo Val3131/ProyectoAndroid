@@ -10,5 +10,6 @@ data class Personal(
     val nombre: String,
     val cargo: String,
     val especialidad: String,
-    val contacto: String
+    val telefono: String,
+    val correo: String
 )

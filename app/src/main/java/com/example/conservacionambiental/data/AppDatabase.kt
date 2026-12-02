@@ -29,7 +29,7 @@ import com.example.conservacionambiental.data.model.RegistroEspecie
         Personal::class,
         Actividad::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -143,6 +143,7 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS index_registros_especie_areaId ON registros_especie(areaId)"
                 )
+
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS index_registros_especie_especieId ON registros_especie(especieId)"
                 )
@@ -189,8 +190,43 @@ abstract class AppDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS index_actividades_areaId ON actividades(areaId)"
                 )
+
                 db.execSQL(
                     "CREATE INDEX IF NOT EXISTS index_actividades_personalId ON actividades(personalId)"
+                )
+            }
+        }
+
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+
+            override fun migrate(db: SupportSQLiteDatabase) {
+
+                db.execSQL(
+                    "ALTER TABLE areas ADD COLUMN fechaCreacion TEXT NOT NULL DEFAULT ''"
+                )
+
+                db.execSQL(
+                    "ALTER TABLE personal ADD COLUMN telefono TEXT NOT NULL DEFAULT ''"
+                )
+
+                db.execSQL(
+                    "ALTER TABLE personal ADD COLUMN correo TEXT NOT NULL DEFAULT ''"
+                )
+
+                db.execSQL(
+                    "UPDATE personal SET correo = contacto WHERE contacto LIKE '%@%'"
+                )
+
+                db.execSQL(
+                    "UPDATE personal SET telefono = contacto WHERE contacto NOT LIKE '%@%'"
+                )
+
+                db.execSQL(
+                    "ALTER TABLE personal DROP COLUMN contacto"
+                )
+
+                db.execSQL(
+                    "ALTER TABLE actividades ADD COLUMN nombre TEXT NOT NULL DEFAULT ''"
                 )
             }
         }

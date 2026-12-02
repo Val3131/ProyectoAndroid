@@ -1,29 +1,10 @@
 package com.example.conservacionambiental.ui.personal
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,7 +24,9 @@ fun PersonalScreen() {
     val viewModel: PersonalViewModel = viewModel(
         factory = remember(contexto) {
             PersonalViewModelFactory(
-                PersonalRepository(DatabaseProvider.getDatabase(contexto).personalDao())
+                PersonalRepository(
+                    DatabaseProvider.getDatabase(contexto).personalDao()
+                )
             )
         }
     )
@@ -58,7 +41,8 @@ fun PersonalScreen() {
     var nombre by remember { mutableStateOf("") }
     var cargo by remember { mutableStateOf("") }
     var especialidad by remember { mutableStateOf("") }
-    var contacto by remember { mutableStateOf("") }
+    var telefono by remember { mutableStateOf("") }
+    var correo by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -75,7 +59,10 @@ fun PersonalScreen() {
         )
 
         mensaje?.let {
-            Text(text = it, color = MaterialTheme.colorScheme.error)
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error
+            )
         }
 
         if (!mostrarFormulario) {
@@ -87,7 +74,8 @@ fun PersonalScreen() {
                     nombre = ""
                     cargo = ""
                     especialidad = ""
-                    contacto = ""
+                    telefono = ""
+                    correo = ""
                     mostrarFormulario = true
                 }
             ) {
@@ -97,7 +85,10 @@ fun PersonalScreen() {
         } else {
 
             Text(
-                text = if (personaEnEdicion == null) "Registrar responsable" else "Editar responsable",
+                text = if (personaEnEdicion == null)
+                    "Registrar responsable"
+                else
+                    "Editar responsable",
                 style = MaterialTheme.typography.titleLarge
             )
 
@@ -126,14 +117,24 @@ fun PersonalScreen() {
             )
 
             OutlinedTextField(
-                value = contacto,
-                onValueChange = { contacto = it },
-                label = { Text("Contacto (teléfono o correo)") },
+                value = telefono,
+                onValueChange = { telefono = it },
+                label = { Text("Teléfono") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = correo,
+                onValueChange = { correo = it },
+                label = { Text("Correo electrónico") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
 
                 Button(
                     onClick = {
@@ -142,15 +143,22 @@ fun PersonalScreen() {
                             nombre = nombre,
                             cargo = cargo,
                             especialidad = especialidad,
-                            contacto = contacto
+                            telefono = telefono,
+                            correo = correo
                         )
+
                         if (guardado) {
                             mostrarFormulario = false
                             personaEnEdicion = null
                         }
                     }
                 ) {
-                    Text(if (personaEnEdicion == null) "Guardar" else "Actualizar")
+                    Text(
+                        if (personaEnEdicion == null)
+                            "Guardar"
+                        else
+                            "Actualizar"
+                    )
                 }
 
                 OutlinedButton(
@@ -170,23 +178,34 @@ fun PersonalScreen() {
         }
 
         if (!mostrarFormulario) {
+
             personal.forEach { persona ->
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+
+                ElevatedCard(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
+
                             Text(
                                 text = persona.nombre,
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.weight(1f)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Spacer(
+                                modifier = Modifier.width(8.dp)
+                            )
+
                             Etiqueta(
                                 texto = persona.cargo,
                                 colorFondo = MaterialTheme.colorScheme.primaryContainer,
@@ -195,12 +214,14 @@ fun PersonalScreen() {
                         }
 
                         Text("Especialidad: ${persona.especialidad}")
-                        Text("Contacto: ${persona.contacto}")
+                        Text("Teléfono: ${persona.telefono}")
+                        Text("Correo: ${persona.correo}")
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+
                             TextButton(
                                 onClick = {
                                     viewModel.limpiarMensaje()
@@ -208,14 +229,19 @@ fun PersonalScreen() {
                                     nombre = persona.nombre
                                     cargo = persona.cargo
                                     especialidad = persona.especialidad
-                                    contacto = persona.contacto
+                                    telefono = persona.telefono
+                                    correo = persona.correo
                                     mostrarFormulario = true
                                 }
                             ) {
                                 Text("Editar")
                             }
 
-                            TextButton(onClick = { personaParaEliminar = persona }) {
+                            TextButton(
+                                onClick = {
+                                    personaParaEliminar = persona
+                                }
+                            ) {
                                 Text(
                                     text = "Eliminar",
                                     color = MaterialTheme.colorScheme.error
@@ -229,10 +255,17 @@ fun PersonalScreen() {
     }
 
     personaParaEliminar?.let { persona ->
+
         AlertDialog(
-            onDismissRequest = { personaParaEliminar = null },
-            title = { Text("Eliminar responsable") },
-            text = { Text("¿Seguro que deseas eliminar a \"${persona.nombre}\"?") },
+            onDismissRequest = {
+                personaParaEliminar = null
+            },
+            title = {
+                Text("Eliminar responsable")
+            },
+            text = {
+                Text("¿Seguro que deseas eliminar a \"${persona.nombre}\"?")
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -247,7 +280,11 @@ fun PersonalScreen() {
                 }
             },
             dismissButton = {
-                TextButton(onClick = { personaParaEliminar = null }) {
+                TextButton(
+                    onClick = {
+                        personaParaEliminar = null
+                    }
+                ) {
                     Text("Cancelar")
                 }
             }

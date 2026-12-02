@@ -34,15 +34,28 @@ class ActividadesViewModel(private val repositorio: ActividadRepository) : ViewM
         _mensaje.value = null
     }
 
-    /** Valida los datos y guarda. Devuelve true si eran válidos. */
     fun guardar(
         existente: ActividadDetalle?,
+        nombre: String,
         area: Area?,
         responsable: Personal?,
         fechaInicio: String,
         fechaFin: String,
         descripcion: String
     ): Boolean {
+
+        val nombreLimpio = nombre.trim()
+
+        if (nombreLimpio.isEmpty()) {
+            _mensaje.value = "El nombre de la actividad es obligatorio."
+            return false
+        }
+
+        if (nombreLimpio.length > MAX_NOMBRE) {
+            _mensaje.value = "El nombre no puede superar los $MAX_NOMBRE caracteres."
+            return false
+        }
+
         if (area == null || responsable == null) {
             _mensaje.value = "Selecciona un área y un responsable asignado."
             return false
@@ -50,22 +63,27 @@ class ActividadesViewModel(private val repositorio: ActividadRepository) : ViewM
 
         val inicioLimpio = fechaInicio.trim()
         val finLimpio = fechaFin.trim()
+
         val inicioDate = parseFecha(inicioLimpio)
         val finDate = parseFecha(finLimpio)
+
         if (inicioDate == null || finDate == null) {
             _mensaje.value = "Ingresa fechas válidas en formato AAAA-MM-DD."
             return false
         }
+
         if (finDate.isBefore(inicioDate)) {
             _mensaje.value = "La fecha de fin no puede ser anterior a la fecha de inicio."
             return false
         }
 
         val descripcionLimpia = descripcion.trim()
+
         if (descripcionLimpia.isEmpty()) {
             _mensaje.value = "La descripción de la actividad es obligatoria."
             return false
         }
+
         if (descripcionLimpia.length > MAX_DESCRIPCION) {
             _mensaje.value = "La descripción no puede superar los $MAX_DESCRIPCION caracteres."
             return false
@@ -73,6 +91,7 @@ class ActividadesViewModel(private val repositorio: ActividadRepository) : ViewM
 
         val actividad = Actividad(
             id = existente?.id ?: 0,
+            nombre = nombreLimpio,
             areaId = area.id,
             personalId = responsable.id,
             fechaInicio = inicioLimpio,
@@ -81,8 +100,13 @@ class ActividadesViewModel(private val repositorio: ActividadRepository) : ViewM
         )
 
         viewModelScope.launch {
-            if (existente == null) repositorio.insertar(actividad) else repositorio.actualizar(actividad)
+            if (existente == null) {
+                repositorio.insertar(actividad)
+            } else {
+                repositorio.actualizar(actividad)
+            }
         }
+
         _mensaje.value = null
         return true
     }
@@ -92,6 +116,7 @@ class ActividadesViewModel(private val repositorio: ActividadRepository) : ViewM
             repositorio.eliminar(
                 Actividad(
                     id = actividad.id,
+                    nombre = actividad.nombre,
                     areaId = actividad.areaId,
                     personalId = actividad.personalId,
                     fechaInicio = actividad.fechaInicio,
@@ -111,6 +136,7 @@ class ActividadesViewModel(private val repositorio: ActividadRepository) : ViewM
     }
 
     companion object {
+        const val MAX_NOMBRE = 100
         const val MAX_DESCRIPCION = 500
     }
 }
@@ -124,6 +150,7 @@ class ActividadesViewModelFactory(
         require(modelClass.isAssignableFrom(ActividadesViewModel::class.java)) {
             "ViewModel desconocido: ${modelClass.name}"
         }
+
         return ActividadesViewModel(repositorio) as T
     }
 }

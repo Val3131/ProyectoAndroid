@@ -1,4 +1,3 @@
-
 package com.example.conservacionambiental.ui.areas
 
 import androidx.compose.foundation.layout.*
@@ -57,6 +56,7 @@ fun AreasScreen() {
     var extension by remember { mutableStateOf("") }
     var tipo by remember { mutableStateOf("") }
     var estado by remember { mutableStateOf("") }
+    var fechaCreacion by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -82,6 +82,7 @@ fun AreasScreen() {
                     extension = ""
                     tipo = ""
                     estado = ""
+                    fechaCreacion = ""
                     mostrarFormulario = true
                 }
             ) {
@@ -114,6 +115,7 @@ fun AreasScreen() {
                             Text("Extensión: ${area.extension} hectáreas")
                             Text("Tipo: ${area.tipo}")
                             Text("Estado: ${area.estado}")
+                            Text("Fecha de creación: ${area.fechaCreacion}")
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -128,6 +130,7 @@ fun AreasScreen() {
                                         extension = area.extension.toString()
                                         tipo = area.tipo
                                         estado = area.estado
+                                        fechaCreacion = area.fechaCreacion
                                         mostrarFormulario = true
                                     }
                                 ) {
@@ -216,6 +219,20 @@ fun AreasScreen() {
                 modifier = Modifier.fillMaxWidth()
             )
 
+            OutlinedTextField(
+                value = fechaCreacion,
+                onValueChange = {
+                    fechaCreacion = it
+                },
+                label = {
+                    Text("Fecha de creación")
+                },
+                placeholder = {
+                    Text("DD/MM/AAAA")
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+
             Button(
                 onClick = {
 
@@ -228,7 +245,8 @@ fun AreasScreen() {
                         extensionNumero.isFinite() &&
                         extensionNumero > 0 &&
                         tipo.isNotBlank() &&
-                        estado.isNotBlank()
+                        estado.isNotBlank() &&
+                        fechaCreacion.isNotBlank()
                     ) {
 
                         scope.launch {
@@ -239,7 +257,8 @@ fun AreasScreen() {
                                 ubicacion = ubicacion.trim(),
                                 extension = extensionNumero,
                                 tipo = tipo.trim(),
-                                estado = estado.trim()
+                                estado = estado.trim(),
+                                fechaCreacion = fechaCreacion.trim()
                             )
 
                             if (areaEnEdicion == null) {
@@ -254,6 +273,7 @@ fun AreasScreen() {
                             extension = ""
                             tipo = ""
                             estado = ""
+                            fechaCreacion = ""
                             mostrarFormulario = false
                         }
                     }

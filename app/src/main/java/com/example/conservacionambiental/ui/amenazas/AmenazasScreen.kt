@@ -12,6 +12,7 @@ import com.example.conservacionambiental.data.DatabaseProvider
 import com.example.conservacionambiental.data.model.Amenaza
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AmenazasScreen() {
 
@@ -25,10 +26,18 @@ fun AmenazasScreen() {
         database.amenazaDao()
     }
 
+    val areaDao = remember(database) {
+        database.areaDao()
+    }
+
     val scope = rememberCoroutineScope()
 
     val amenazas by remember(amenazaDao) {
         amenazaDao.obtenerTodas()
+    }.collectAsState(initial = emptyList())
+
+    val areas by remember(areaDao) {
+        areaDao.obtenerTodas()
     }.collectAsState(initial = emptyList())
 
     var mostrarFormulario by remember {
@@ -56,7 +65,11 @@ fun AmenazasScreen() {
     }
 
     var idArea by remember {
-        mutableStateOf("")
+        mutableStateOf<Long?>(null)
+    }
+
+    var expandido by remember {
+        mutableStateOf(false)
     }
 
     Column(
@@ -82,7 +95,8 @@ fun AmenazasScreen() {
                     descripcion = ""
                     nivelRiesgo = ""
                     fechaReporte = ""
-                    idArea = ""
+                    idArea = null
+                    expandido = false
                     mostrarFormulario = true
                 }
             ) {
@@ -114,7 +128,12 @@ fun AmenazasScreen() {
                             Text("Descripción: ${amenaza.descripcion}")
                             Text("Nivel de riesgo: ${amenaza.nivelRiesgo}")
                             Text("Fecha reporte: ${amenaza.fechaReporte}")
-                            Text("ID Área: ${amenaza.idArea}")
+
+                            val nombreArea = areas.find {
+                                it.id == amenaza.idArea
+                            }?.nombre ?: "No disponible"
+
+                            Text("Área: $nombreArea")
 
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -129,8 +148,9 @@ fun AmenazasScreen() {
                                         descripcion = amenaza.descripcion
                                         nivelRiesgo = amenaza.nivelRiesgo
                                         fechaReporte = amenaza.fechaReporte
-                                        idArea = amenaza.idArea.toString()
+                                        idArea = amenaza.idArea
 
+                                        expandido = false
                                         mostrarFormulario = true
                                     }
                                 ) {
@@ -193,22 +213,77 @@ fun AmenazasScreen() {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedTextField(
-                value = idArea,
-                onValueChange = { idArea = it },
-                label = { Text("ID Área") },
-                modifier = Modifier.fillMaxWidth()
-            )
+            ExposedDropdownMenuBox(
+                expanded = expandido,
+                onExpandedChange = {
+                    if (areas.isNotEmpty()) {
+                        expandido = !expandido
+                    }
+                }
+            ) {
+
+                OutlinedTextField(
+                    value = areas.find {
+                        it.id == idArea
+                    }?.nombre ?: "",
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Área") },
+                    placeholder = {
+                        Text("Seleccione un área")
+                    },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(
+                            expanded = expandido
+                        )
+                    },
+                    modifier = Modifier
+                        .menuAnchor()
+                        .fillMaxWidth()
+                )
+
+                ExposedDropdownMenu(
+                    expanded = expandido,
+                    onDismissRequest = {
+                        expandido = false
+                    }
+                ) {
+
+                    areas.forEach { area ->
+
+                        DropdownMenuItem(
+                            text = {
+                                Text(area.nombre)
+                            },
+                            onClick = {
+                                idArea = area.id
+                                expandido = false
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (areas.isEmpty()) {
+                Text(
+                    text = "Debe registrar un área primero",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
 
             Button(
                 onClick = {
+
+                    val areaSeleccionada = idArea
 
                     if (
                         tipo.isNotBlank() &&
                         descripcion.isNotBlank() &&
                         nivelRiesgo.isNotBlank() &&
                         fechaReporte.isNotBlank() &&
-                        idArea.isNotBlank()
+                        areaSeleccionada != null &&
+                        areas.any { it.id == areaSeleccionada }
                     ) {
 
                         scope.launch {
@@ -219,7 +294,7 @@ fun AmenazasScreen() {
                                 descripcion = descripcion.trim(),
                                 nivelRiesgo = nivelRiesgo.trim(),
                                 fechaReporte = fechaReporte.trim(),
-                                idArea = idArea.toLong()
+                                idArea = areaSeleccionada
                             )
 
                             if (amenazaEnEdicion == null) {
@@ -232,13 +307,19 @@ fun AmenazasScreen() {
                             descripcion = ""
                             nivelRiesgo = ""
                             fechaReporte = ""
-                            idArea = ""
+                            idArea = null
+                            expandido = false
 
                             amenazaEnEdicion = null
                             mostrarFormulario = false
                         }
                     }
                 },
+                enabled = tipo.isNotBlank() &&
+                        descripcion.isNotBlank() &&
+                        nivelRiesgo.isNotBlank() &&
+                        fechaReporte.isNotBlank() &&
+                        areas.any { it.id == idArea },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
@@ -253,6 +334,7 @@ fun AmenazasScreen() {
                 onClick = {
                     mostrarFormulario = false
                     amenazaEnEdicion = null
+                    expandido = false
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -261,4 +343,3 @@ fun AmenazasScreen() {
         }
     }
 }
-

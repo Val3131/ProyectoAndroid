@@ -1,4 +1,3 @@
-
 package com.example.conservacionambiental.data.model
 
 import androidx.room.Entity
@@ -12,5 +11,6 @@ data class Area(
     val ubicacion: String,
     val extension: Double,
     val tipo: String,
-    val estado: String
+    val estado: String,
+    val fechaCreacion: String
 )

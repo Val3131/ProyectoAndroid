@@ -1,29 +1,10 @@
 package com.example.conservacionambiental.ui.actividades
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -66,6 +47,7 @@ fun ActividadesScreen() {
     var actividadEnEdicion by remember { mutableStateOf<ActividadDetalle?>(null) }
     var actividadParaEliminar by remember { mutableStateOf<ActividadDetalle?>(null) }
 
+    var nombre by remember { mutableStateOf("") }
     var areaSeleccionada by remember { mutableStateOf<Area?>(null) }
     var responsableSeleccionado by remember { mutableStateOf<Personal?>(null) }
     var fechaInicio by remember { mutableStateOf("") }
@@ -87,7 +69,10 @@ fun ActividadesScreen() {
         )
 
         mensaje?.let {
-            Text(text = it, color = MaterialTheme.colorScheme.error)
+            Text(
+                text = it,
+                color = MaterialTheme.colorScheme.error
+            )
         }
 
         if (!mostrarFormulario) {
@@ -96,6 +81,7 @@ fun ActividadesScreen() {
                 onClick = {
                     viewModel.limpiarMensaje()
                     actividadEnEdicion = null
+                    nombre = ""
                     areaSeleccionada = null
                     responsableSeleccionado = null
                     val hoy = LocalDate.now().toString()
@@ -111,7 +97,10 @@ fun ActividadesScreen() {
         } else {
 
             Text(
-                text = if (actividadEnEdicion == null) "Registrar actividad" else "Editar actividad",
+                text = if (actividadEnEdicion == null)
+                    "Registrar actividad"
+                else
+                    "Editar actividad",
                 style = MaterialTheme.typography.titleLarge
             )
 
@@ -122,18 +111,34 @@ fun ActividadesScreen() {
                 )
             }
 
+            OutlinedTextField(
+                value = nombre,
+                onValueChange = { nombre = it },
+                label = { Text("Nombre de la actividad") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
             SelectorDesplegable(
                 etiqueta = "Área protegida",
                 opciones = areas.map { it.nombre },
                 seleccion = areaSeleccionada?.nombre,
-                onSeleccion = { areaSeleccionada = areas[it] }
+                onSeleccion = {
+                    areaSeleccionada = areas[it]
+                }
             )
 
             SelectorDesplegable(
                 etiqueta = "Personal asignado",
-                opciones = personal.map { "${it.nombre} (${it.cargo})" },
-                seleccion = responsableSeleccionado?.let { "${it.nombre} (${it.cargo})" },
-                onSeleccion = { responsableSeleccionado = personal[it] }
+                opciones = personal.map {
+                    "${it.nombre} (${it.cargo})"
+                },
+                seleccion = responsableSeleccionado?.let {
+                    "${it.nombre} (${it.cargo})"
+                },
+                onSeleccion = {
+                    responsableSeleccionado = personal[it]
+                }
             )
 
             OutlinedTextField(
@@ -160,25 +165,35 @@ fun ActividadesScreen() {
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
 
                 Button(
                     onClick = {
+
                         val guardada = viewModel.guardar(
                             existente = actividadEnEdicion,
+                            nombre = nombre,
                             area = areaSeleccionada,
                             responsable = responsableSeleccionado,
                             fechaInicio = fechaInicio,
                             fechaFin = fechaFin,
                             descripcion = descripcion
                         )
+
                         if (guardada) {
                             mostrarFormulario = false
                             actividadEnEdicion = null
                         }
                     }
                 ) {
-                    Text(if (actividadEnEdicion == null) "Guardar" else "Actualizar")
+                    Text(
+                        if (actividadEnEdicion == null)
+                            "Guardar"
+                        else
+                            "Actualizar"
+                    )
                 }
 
                 OutlinedButton(
@@ -198,29 +213,41 @@ fun ActividadesScreen() {
         }
 
         if (!mostrarFormulario) {
+
             actividades.forEach { actividad ->
-                ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+
+                ElevatedCard(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        val etiquetaFechas = if (actividad.fechaInicio == actividad.fechaFin) {
-                            actividad.fechaInicio
-                        } else {
-                            "${actividad.fechaInicio} → ${actividad.fechaFin}"
-                        }
+
+                        val etiquetaFechas =
+                            if (actividad.fechaInicio == actividad.fechaFin) {
+                                actividad.fechaInicio
+                            } else {
+                                "${actividad.fechaInicio} → ${actividad.fechaFin}"
+                            }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
+
                             Text(
-                                text = actividad.areaNombre,
+                                text = actividad.nombre,
                                 style = MaterialTheme.typography.titleMedium,
                                 modifier = Modifier.weight(1f)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Spacer(
+                                modifier = Modifier.width(8.dp)
+                            )
+
                             Etiqueta(
                                 texto = etiquetaFechas,
                                 colorFondo = MaterialTheme.colorScheme.secondaryContainer,
@@ -228,20 +255,35 @@ fun ActividadesScreen() {
                             )
                         }
 
-                        Text("Responsable: ${actividad.personalNombre} (${actividad.personalCargo})")
-                        Text(actividad.descripcion)
+                        Text("Área: ${actividad.areaNombre}")
+
+                        Text(
+                            "Responsable: ${actividad.personalNombre} (${actividad.personalCargo})"
+                        )
+
+                        Text("Descripción: ${actividad.descripcion}")
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+
                             TextButton(
                                 onClick = {
                                     viewModel.limpiarMensaje()
                                     actividadEnEdicion = actividad
-                                    areaSeleccionada = areas.firstOrNull { it.id == actividad.areaId }
+                                    nombre = actividad.nombre
+
+                                    areaSeleccionada =
+                                        areas.firstOrNull {
+                                            it.id == actividad.areaId
+                                        }
+
                                     responsableSeleccionado =
-                                        personal.firstOrNull { it.id == actividad.personalId }
+                                        personal.firstOrNull {
+                                            it.id == actividad.personalId
+                                        }
+
                                     fechaInicio = actividad.fechaInicio
                                     fechaFin = actividad.fechaFin
                                     descripcion = actividad.descripcion
@@ -251,7 +293,11 @@ fun ActividadesScreen() {
                                 Text("Editar")
                             }
 
-                            TextButton(onClick = { actividadParaEliminar = actividad }) {
+                            TextButton(
+                                onClick = {
+                                    actividadParaEliminar = actividad
+                                }
+                            ) {
                                 Text(
                                     text = "Eliminar",
                                     color = MaterialTheme.colorScheme.error
@@ -265,11 +311,18 @@ fun ActividadesScreen() {
     }
 
     actividadParaEliminar?.let { actividad ->
+
         AlertDialog(
-            onDismissRequest = { actividadParaEliminar = null },
-            title = { Text("Eliminar actividad") },
+            onDismissRequest = {
+                actividadParaEliminar = null
+            },
+            title = {
+                Text("Eliminar actividad")
+            },
             text = {
-                Text("¿Seguro que deseas eliminar esta actividad en \"${actividad.areaNombre}\"?")
+                Text(
+                    "¿Seguro que deseas eliminar la actividad \"${actividad.nombre}\"?"
+                )
             },
             confirmButton = {
                 TextButton(
@@ -285,7 +338,11 @@ fun ActividadesScreen() {
                 }
             },
             dismissButton = {
-                TextButton(onClick = { actividadParaEliminar = null }) {
+                TextButton(
+                    onClick = {
+                        actividadParaEliminar = null
+                    }
+                ) {
                     Text("Cancelar")
                 }
             }

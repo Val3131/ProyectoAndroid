@@ -1,6 +1,7 @@
 package com.example.conservacionambiental.ui.personal
 
 import android.database.sqlite.SQLiteConstraintException
+import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -24,32 +25,53 @@ class PersonalViewModel(private val repositorio: PersonalRepository) : ViewModel
         _mensaje.value = null
     }
 
-    /** Valida los datos y guarda. Devuelve true si eran válidos. */
     fun guardar(
         existente: Personal?,
         nombre: String,
         cargo: String,
         especialidad: String,
-        contacto: String
+        telefono: String,
+        correo: String
     ): Boolean {
+
         val nombreLimpio = nombre.trim()
         val cargoLimpio = cargo.trim()
         val especialidadLimpia = especialidad.trim()
-        val contactoLimpio = contacto.trim()
+        val telefonoLimpio = telefono.trim()
+        val correoLimpio = correo.trim()
 
         when {
-            nombreLimpio.isEmpty() || cargoLimpio.isEmpty() ||
-                especialidadLimpia.isEmpty() || contactoLimpio.isEmpty() -> {
-                _mensaje.value = "Nombre, cargo, especialidad y contacto son obligatorios."
+            nombreLimpio.isEmpty() ||
+                    cargoLimpio.isEmpty() ||
+                    especialidadLimpia.isEmpty() ||
+                    telefonoLimpio.isEmpty() ||
+                    correoLimpio.isEmpty() -> {
+
+                _mensaje.value = "Todos los campos son obligatorios."
                 return false
             }
-            nombreLimpio.length > MAX_TEXTO || cargoLimpio.length > MAX_TEXTO ||
-                especialidadLimpia.length > MAX_TEXTO -> {
-                _mensaje.value = "Nombre, cargo y especialidad no pueden superar los $MAX_TEXTO caracteres."
+
+            nombreLimpio.length > MAX_TEXTO ||
+                    cargoLimpio.length > MAX_TEXTO ||
+                    especialidadLimpia.length > MAX_TEXTO -> {
+
+                _mensaje.value =
+                    "Nombre, cargo y especialidad no pueden superar los $MAX_TEXTO caracteres."
                 return false
             }
-            contactoLimpio.length > MAX_CONTACTO -> {
-                _mensaje.value = "El contacto no puede superar los $MAX_CONTACTO caracteres."
+
+            !telefonoLimpio.matches(Regex("^\\+?[0-9 ()-]+$")) ||
+                    telefonoLimpio.count { it.isDigit() } !in 8..15 ||
+                    telefonoLimpio.length > MAX_TELEFONO -> {
+
+                _mensaje.value = "Ingrese un número de teléfono válido."
+                return false
+            }
+
+            correoLimpio.length > MAX_CORREO ||
+                    !Patterns.EMAIL_ADDRESS.matcher(correoLimpio).matches() -> {
+
+                _mensaje.value = "Ingrese un correo electrónico válido."
                 return false
             }
         }
@@ -59,12 +81,18 @@ class PersonalViewModel(private val repositorio: PersonalRepository) : ViewModel
             nombre = nombreLimpio,
             cargo = cargoLimpio,
             especialidad = especialidadLimpia,
-            contacto = contactoLimpio
+            telefono = telefonoLimpio,
+            correo = correoLimpio
         )
 
         viewModelScope.launch {
-            if (existente == null) repositorio.insertar(registro) else repositorio.actualizar(registro)
+            if (existente == null) {
+                repositorio.insertar(registro)
+            } else {
+                repositorio.actualizar(registro)
+            }
         }
+
         _mensaje.value = null
         return true
     }
@@ -83,7 +111,8 @@ class PersonalViewModel(private val repositorio: PersonalRepository) : ViewModel
 
     companion object {
         const val MAX_TEXTO = 100
-        const val MAX_CONTACTO = 120
+        const val MAX_TELEFONO = 25
+        const val MAX_CORREO = 120
     }
 }
 
@@ -96,6 +125,7 @@ class PersonalViewModelFactory(
         require(modelClass.isAssignableFrom(PersonalViewModel::class.java)) {
             "ViewModel desconocido: ${modelClass.name}"
         }
+
         return PersonalViewModel(repositorio) as T
     }
 }

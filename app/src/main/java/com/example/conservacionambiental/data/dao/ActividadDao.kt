@@ -17,11 +17,16 @@ interface ActividadDao {
 
     @Query(
         """
-        SELECT act.id AS id, act.areaId AS areaId, act.personalId AS personalId,
-               act.fechaInicio AS fechaInicio, act.fechaFin AS fechaFin,
+        SELECT act.id AS id,
+               act.nombre AS nombre,
+               act.areaId AS areaId,
+               act.personalId AS personalId,
+               act.fechaInicio AS fechaInicio,
+               act.fechaFin AS fechaFin,
                act.descripcion AS descripcion,
                a.nombre AS areaNombre,
-               p.nombre AS personalNombre, p.cargo AS personalCargo
+               p.nombre AS personalNombre,
+               p.cargo AS personalCargo
         FROM actividades act
         INNER JOIN areas a ON a.id = act.areaId
         INNER JOIN personal p ON p.id = act.personalId

@@ -21,11 +21,15 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.RESTRICT
         )
     ],
-    indices = [Index(value = ["areaId"]), Index(value = ["personalId"])]
+    indices = [
+        Index(value = ["areaId"]),
+        Index(value = ["personalId"])
+    ]
 )
 data class Actividad(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
+    val nombre: String,
     val areaId: Long,
     val personalId: Long,
     val fechaInicio: String,
@@ -33,9 +37,9 @@ data class Actividad(
     val descripcion: String
 )
 
-/** Resultado de unir la actividad con el nombre del área y del personal asignado (solo lectura). */
 data class ActividadDetalle(
     val id: Long,
+    val nombre: String,
     val areaId: Long,
     val personalId: Long,
     val fechaInicio: String,
